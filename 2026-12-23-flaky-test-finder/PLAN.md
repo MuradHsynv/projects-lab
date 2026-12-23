@@ -6,5 +6,5 @@ A command-line tool that reads JUnit XML reports from several test runs and list
 |------|------|--------|
 | 1 | Parse a JUnit XML report into test results | Done |
 | 2 | Combine several runs and detect flaky tests | Done |
-| 3 | Command line entry point and Markdown report | To do |
+| 3 | Command line entry point and Markdown report | Done |
 | 4 | Sample reports, exit code for CI, README | To do |
