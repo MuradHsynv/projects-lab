@@ -60,4 +60,29 @@ class MainTest {
         assertEquals(2, run(empty));
         assertTrue(err.toString().contains("No test results in " + empty), err.toString());
     }
+
+    @Test
+    void failOnFlakyExitsWithOneWhenAFlakyTestIsFound() throws IOException {
+        int code = run("--fail-on-flaky", report("run1.xml", ""), report("run2.xml", "<failure/>"));
+
+        assertEquals(1, code);
+        assertTrue(out.toString().contains("Found 1 flaky test in 2 runs."), out.toString());
+    }
+
+    @Test
+    void failOnFlakyExitsWithZeroWhenTestsAreStable() throws IOException {
+        assertEquals(0, run("--fail-on-flaky", report("run1.xml", ""), report("run2.xml", "")));
+    }
+
+    @Test
+    void rejectsAnUnknownOption() throws IOException {
+        assertEquals(2, run("--fail-on-flakey", report("run1.xml", "")));
+        assertTrue(err.toString().contains("Unknown option: --fail-on-flakey"), err.toString());
+    }
+
+    @Test
+    void sampleReportsGiveTheResultShownInTheReadme() throws IOException {
+        assertEquals(0, run("samples/run-1", "samples/run-2", "samples/run-3"));
+        assertTrue(Files.readString(Path.of("README.md")).contains(out.toString()), out.toString());
+    }
 }

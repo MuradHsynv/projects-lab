@@ -10,6 +10,7 @@ import java.util.List;
 public class Main {
 
     private static final int OK = 0;
+    private static final int FLAKY_FOUND = 1;
     private static final int BAD_INPUT = 2;
 
     public static void main(String[] args) {
@@ -17,8 +18,20 @@ public class Main {
     }
 
     static int run(String[] args, PrintStream out, PrintStream err) {
-        if (args.length == 0) {
-            err.println("Usage: java -jar flaky-test-finder.jar <run> <run> ...");
+        boolean failOnFlaky = false;
+        List<String> paths = new ArrayList<>();
+        for (String arg : args) {
+            if (arg.equals("--fail-on-flaky")) {
+                failOnFlaky = true;
+            } else if (arg.startsWith("--")) {
+                err.println("Unknown option: " + arg);
+                return BAD_INPUT;
+            } else {
+                paths.add(arg);
+            }
+        }
+        if (paths.isEmpty()) {
+            err.println("Usage: java -jar flaky-test-finder.jar [--fail-on-flaky] <run> <run> ...");
             err.println("Each run is a JUnit XML report or a directory of reports.");
             return BAD_INPUT;
         }
@@ -26,11 +39,11 @@ public class Main {
         RunLoader loader = new RunLoader(new JUnitReportParser());
         List<List<TestResult>> runs = new ArrayList<>();
         try {
-            for (String arg : args) {
-                List<TestResult> results = loader.load(Path.of(arg));
+            for (String path : paths) {
+                List<TestResult> results = loader.load(Path.of(path));
                 if (results.isEmpty()) {
                     // A wrong path would otherwise look like a run without flaky tests
-                    err.println("No test results in " + arg);
+                    err.println("No test results in " + path);
                     return BAD_INPUT;
                 }
                 runs.add(results);
@@ -43,7 +56,8 @@ public class Main {
             return BAD_INPUT;
         }
 
-        out.print(new MarkdownReport().render(new FlakyDetector().detect(runs), runs.size()));
-        return OK;
+        List<FlakyTest> flakyTests = new FlakyDetector().detect(runs);
+        out.print(new MarkdownReport().render(flakyTests, runs.size()));
+        return failOnFlaky && !flakyTests.isEmpty() ? FLAKY_FOUND : OK;
     }
 }

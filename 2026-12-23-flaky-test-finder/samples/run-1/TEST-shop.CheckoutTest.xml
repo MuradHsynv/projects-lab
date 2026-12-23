@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="shop.CheckoutTest">
+  <testcase classname="shop.CheckoutTest" name="paysByCard"><failure message="timed out after 5 s"/></testcase>
+  <testcase classname="shop.CheckoutTest" name="appliesDiscount"></testcase>
+  <testcase classname="shop.CheckoutTest" name="rejectsExpiredCard"><failure message="expected 402 but was 500"/></testcase>
+  <testcase classname="shop.CheckoutTest" name="showsTotal"/>
+</testsuite>

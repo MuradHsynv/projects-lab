@@ -21,3 +21,6 @@ jobs:
           cache: maven
       - run: mvn -B verify
         working-directory: 2026-12-23-flaky-test-finder
+      - name: Report on the sample runs
+        run: java -jar target/flaky-test-finder.jar samples/run-1 samples/run-2 samples/run-3 >> "$GITHUB_STEP_SUMMARY"
+        working-directory: 2026-12-23-flaky-test-finder
