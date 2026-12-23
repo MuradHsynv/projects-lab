@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orders</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    [role=alert] { border-left: 4px solid #b00020; padding: .5rem 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Orders</h1>
+  <p id="status" role="status"></p>
+  <ul id="orders" aria-label="Orders"></ul>
+  <div id="error" role="alert" hidden>
+    <p>We couldn't load your orders.</p>
+    <button type="button" id="retry">Try again</button>
+  </div>
+
+  <script type="module">
+    const status = document.getElementById('status');
+    const list = document.getElementById('orders');
+    const error = document.getElementById('error');
+
+    async function load() {
+      error.hidden = true;
+      list.replaceChildren();
+      status.textContent = 'Loading orders…';
+      try {
+        const response = await fetch('/api/orders', { signal: AbortSignal.timeout(3000) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const orders = await response.json();
+        list.append(...orders.map(({ id, item, status }) => {
+          const row = document.createElement('li');
+          row.textContent = `#${id} ${item}: ${status}`;
+          return row;
+        }));
+        status.textContent = orders.length ? '' : 'You have no orders yet.';
+      } catch {
+        status.textContent = '';
+        error.hidden = false;
+      }
+    }
+
+    document.getElementById('retry').addEventListener('click', load);
+    load();
+  </script>
+</body>
+</html>
