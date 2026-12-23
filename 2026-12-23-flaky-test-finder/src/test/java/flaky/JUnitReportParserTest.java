@@ -64,4 +64,21 @@ class JUnitReportParserTest {
 
         assertThrows(IOException.class, () -> parser.parse(file));
     }
+
+    @Test
+    void usesSuiteNameWhenClassNameIsMissing() throws IOException {
+        Path file = report("""
+                <testsuites>
+                  <testsuite name="login"><testcase name="works"/></testsuite>
+                  <testsuite name="cart"><testcase name="works"/></testsuite>
+                  <testsuite><testcase name="works"/></testsuite>
+                </testsuites>
+                """);
+
+        assertEquals(List.of(
+                new TestResult("login.works", Outcome.PASSED),
+                new TestResult("cart.works", Outcome.PASSED),
+                new TestResult("works", Outcome.PASSED)
+        ), parser.parse(file));
+    }
 }

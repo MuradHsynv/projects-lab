@@ -28,7 +28,7 @@ public class JUnitReportParser {
         List<TestResult> results = new ArrayList<>();
         for (int i = 0; i < cases.getLength(); i++) {
             Element testCase = (Element) cases.item(i);
-            String id = testCase.getAttribute("classname") + "." + testCase.getAttribute("name");
+            String id = idOf(testCase);
 
             if (has(testCase, "flakyFailure") || has(testCase, "flakyError")) {
                 // Surefire reran this test: it failed first and passed later
@@ -43,6 +43,16 @@ public class JUnitReportParser {
             }
         }
         return results;
+    }
+
+    /** Some tools leave out classname, so fall back to the suite name to keep ids distinct. */
+    private static String idOf(Element testCase) {
+        String owner = testCase.getAttribute("classname");
+        if (owner.isEmpty() && testCase.getParentNode() instanceof Element suite) {
+            owner = suite.getAttribute("name");
+        }
+        String name = testCase.getAttribute("name");
+        return owner.isEmpty() ? name : owner + "." + name;
     }
 
     private static boolean has(Element testCase, String tag) {
