@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { port } from './app/port.ts';
 
-const baseURL = 'http://127.0.0.1:4173';
+const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: 'tests',

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { port } from './port.ts';
 
-const port = 4173;
 const page = new URL('./index.html', import.meta.url);
 
 const orders = [
