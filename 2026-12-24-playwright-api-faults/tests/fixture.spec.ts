@@ -16,3 +16,23 @@ test('fails a test whose fault was never used', async ({ page, api }) => {
   await api.status('**/api/oders', 500);
   await page.goto('/');
 });
+
+test('can break one HTTP method and leave the others working', async ({ page, api }) => {
+  await api.status('**/api/orders', 500, { method: 'POST' });
+  await page.goto('/');
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+
+  const status = await page.evaluate(async () => (await fetch('/api/orders', { method: 'POST' })).status);
+
+  expect(status).toBe(500);
+  expect(api.calls('**/api/orders', { method: 'POST' })).toBe(1);
+});
+
+test('names the method of an unused fault', async ({ page }) => {
+  const faults = new ApiFaults(page);
+  await faults.hang('**/api/orders', { method: 'DELETE' });
+  await page.goto('/');
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+
+  expect(faults.unused()).toEqual(['DELETE **/api/orders']);
+});

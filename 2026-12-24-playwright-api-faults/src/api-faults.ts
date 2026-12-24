@@ -3,7 +3,11 @@ import { setTimeout as wait } from 'node:timers/promises';
 
 type Url = string | RegExp;
 
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
 interface Options {
+  /** Break only this HTTP method. Default: every method. */
+  method?: Method;
   /** Fail this many requests, then let the rest through. Default: fail every request. */
   times?: number;
 }
@@ -44,26 +48,31 @@ export class ApiFaults {
     await this.add(url, options, () => {});
   }
 
-  /** How many requests matched this URL pattern, including the ones let through. */
-  calls(url: Url): number {
-    return this.requests.get(String(url))?.size ?? 0;
+  /** How many requests reached the faults added with this URL and method, including the ones let through. */
+  calls(url: Url, { method }: { method?: Method } = {}): number {
+    return this.requests.get(key(url, method))?.size ?? 0;
   }
 
-  /** URL patterns that no request has matched yet, often because of a typo. */
+  /** Faults that no request has matched yet, often because of a typo. */
   unused(): string[] {
     return [...this.requests].filter(([, requests]) => !requests.size).map(([url]) => url);
   }
 
-  private async add(url: Url, { times = Infinity }: Options, handler: (route: Route) => Promise<void> | void) {
-    // Faults on the same URL share one set, so a request that passes through several counts once
-    const requests = this.requests.get(String(url)) ?? new Set<Request>();
-    this.requests.set(String(url), requests);
+  private async add(url: Url, { method, times = Infinity }: Options, handler: (route: Route) => Promise<void> | void) {
+    // Faults on the same URL and method share one set, so a request that passes through several counts once
+    const requests = this.requests.get(key(url, method)) ?? new Set<Request>();
+    this.requests.set(key(url, method), requests);
     let left = times;
     await this.page.route(url, route => {
+      if (method && route.request().method() !== method) return route.fallback();
       requests.add(route.request());
       return left-- > 0 ? handler(route) : route.fallback();
     });
   }
+}
+
+function key(url: Url, method?: Method): string {
+  return method ? `${method} ${url}` : String(url);
 }
 
 export const test = base.extend<{ api: ApiFaults }>({

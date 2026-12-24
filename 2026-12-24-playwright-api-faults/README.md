@@ -41,6 +41,7 @@ test('loads the orders when a retry succeeds', async ({ page, api }) => {
 | `api.calls(url)` | Nothing: returns how many requests matched a URL that has a fault |
 
 - Every fault takes `{ times: n }` to fail only the first `n` requests and let the rest through.
+- Every fault takes `{ method: 'POST' }` to break only that HTTP method. Pass the same option to `api.calls`.
 - With several faults on one URL, the one added last is used first.
 - A test fails if one of its faults was never used. Otherwise a typo in the URL would leave the API working, and the test would prove nothing.
 
