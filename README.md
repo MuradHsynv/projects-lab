@@ -5,3 +5,4 @@ Small Java, API testing and Playwright projects. Each one lives in its own dated
 ## Projects
 
 - [Flaky test finder](2026-12-23-flaky-test-finder): finds tests that both pass and fail across several JUnit reports (Java)
+- [Playwright API faults](2026-12-24-playwright-api-faults): simulates failing, slow and broken APIs to test how a web page copes (TypeScript)
