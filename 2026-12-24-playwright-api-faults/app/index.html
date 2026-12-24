@@ -31,6 +31,7 @@
         const response = await fetch('/api/orders', { signal: AbortSignal.timeout(3000) });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const orders = await response.json();
+        if (!orders.every(({ id, item, status }) => id && item && status)) throw new Error('Incomplete order');
         list.append(...orders.map(({ id, item, status }) => {
           const row = document.createElement('li');
           row.textContent = `#${id} ${item}: ${status}`;

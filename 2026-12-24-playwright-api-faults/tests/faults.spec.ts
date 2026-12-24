@@ -52,3 +52,11 @@ test('gives up when the API never answers', async ({ page, api }) => {
   await expect(page.getByRole('status')).toHaveText('Loading orders…');
   await expectErrorOnly(page); // the page stops waiting after 3 seconds
 });
+
+for (const [name, body] of Object.entries({ null: null, 'an object': {}, 'an order without fields': [{}] })) {
+  test(`shows an error when the API sends ${name} instead of orders`, async ({ page, api }) => {
+    await api.status(orders, 200, body);
+    await page.goto('/');
+    await expectErrorOnly(page);
+  });
+}
