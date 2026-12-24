@@ -22,10 +22,10 @@ Output for the sample reports:
 
 Found 2 flaky tests in 3 runs.
 
-| Test | Passed | Failed | Failure rate |
-|------|-------:|-------:|-------------:|
-| shop.CheckoutTest.paysByCard | 1 | 2 | 67% |
-| shop.CheckoutTest.appliesDiscount | 3 | 1 | 25% |
+| Test | Passed | Failed | Failure rate | Last failure |
+|------|-------:|-------:|-------------:|--------------|
+| shop.CheckoutTest.paysByCard | 1 | 2 | 67% | timed out after 5 s |
+| shop.CheckoutTest.appliesDiscount | 3 | 1 | 25% | connection reset |
 ```
 
 `rejectsExpiredCard` fails in all three sample runs, so it isn't listed. `appliesDiscount` failed once and passed when Surefire reran it, which counts as one failure and one pass.

@@ -38,7 +38,7 @@ class MainTest {
         int code = run(report("run1.xml", ""), report("run2.xml", "<failure/>"));
 
         assertEquals(0, code);
-        assertTrue(out.toString().contains("| A.one | 1 | 1 | 50% |"), out.toString());
+        assertTrue(out.toString().contains("| A.one | 1 | 1 | 50% |  |"), out.toString());
     }
 
     @Test

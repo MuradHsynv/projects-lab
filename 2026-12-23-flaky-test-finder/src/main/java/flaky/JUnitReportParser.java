@@ -30,13 +30,15 @@ public class JUnitReportParser {
             Element testCase = (Element) cases.item(i);
             String id = idOf(testCase);
 
-            if (has(testCase, "flakyFailure") || has(testCase, "flakyError")) {
+            Element rerun = first(testCase, "flakyFailure", "flakyError");
+            Element failure = first(testCase, "failure", "error");
+            if (rerun != null) {
                 // Surefire reran this test: it failed first and passed later
-                results.add(new TestResult(id, Outcome.FAILED));
+                results.add(new TestResult(id, Outcome.FAILED, reasonOf(rerun)));
                 results.add(new TestResult(id, Outcome.PASSED));
-            } else if (has(testCase, "failure") || has(testCase, "error")) {
-                results.add(new TestResult(id, Outcome.FAILED));
-            } else if (has(testCase, "skipped")) {
+            } else if (failure != null) {
+                results.add(new TestResult(id, Outcome.FAILED, reasonOf(failure)));
+            } else if (first(testCase, "skipped") != null) {
                 results.add(new TestResult(id, Outcome.SKIPPED));
             } else {
                 results.add(new TestResult(id, Outcome.PASSED));
@@ -55,7 +57,20 @@ public class JUnitReportParser {
         return owner.isEmpty() ? name : owner + "." + name;
     }
 
-    private static boolean has(Element testCase, String tag) {
-        return testCase.getElementsByTagName(tag).getLength() > 0;
+    /** The message, or the first line of the stack trace when there is no message. */
+    private static String reasonOf(Element failure) {
+        String message = failure.getAttribute("message");
+        String text = message.isBlank() ? failure.getTextContent() : message;
+        return text.strip().lines().findFirst().orElse("");
+    }
+
+    private static Element first(Element testCase, String... tags) {
+        for (String tag : tags) {
+            NodeList found = testCase.getElementsByTagName(tag);
+            if (found.getLength() > 0) {
+                return (Element) found.item(0);
+            }
+        }
+        return null;
     }
 }

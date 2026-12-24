@@ -35,8 +35,8 @@ class JUnitReportParserTest {
 
         assertEquals(List.of(
                 new TestResult("LoginTest.passes", Outcome.PASSED),
-                new TestResult("LoginTest.fails", Outcome.FAILED),
-                new TestResult("LoginTest.errors", Outcome.FAILED),
+                new TestResult("LoginTest.fails", Outcome.FAILED, "boom"),
+                new TestResult("LoginTest.errors", Outcome.FAILED, "npe"),
                 new TestResult("LoginTest.skips", Outcome.SKIPPED)
         ), parser.parse(file));
     }
@@ -50,9 +50,23 @@ class JUnitReportParserTest {
                 """);
 
         assertEquals(List.of(
-                new TestResult("CartTest.adds", Outcome.FAILED),
+                new TestResult("CartTest.adds", Outcome.FAILED, "timeout"),
                 new TestResult("CartTest.adds", Outcome.PASSED)
         ), parser.parse(file));
+    }
+
+    @Test
+    void readsTheReasonFromTheTextWhenThereIsNoMessage() throws IOException {
+        Path file = report("""
+                <testsuite>
+                  <testcase classname="A" name="one"><failure>
+                    java.net.SocketTimeoutException: Read timed out
+                        at A.one(A.java:10)
+                  </failure></testcase>
+                </testsuite>
+                """);
+
+        assertEquals("java.net.SocketTimeoutException: Read timed out", parser.parse(file).getFirst().reason());
     }
 
     @Test

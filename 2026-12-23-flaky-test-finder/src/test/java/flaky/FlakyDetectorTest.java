@@ -26,6 +26,16 @@ class FlakyDetectorTest {
     }
 
     @Test
+    void keepsTheReasonOfTheLastFailure() {
+        var runs = List.of(
+                List.of(new TestResult("A.one", FAILED, "timeout")),
+                List.of(new TestResult("A.one", FAILED, "connection reset")),
+                List.of(result("A.one", PASSED)));
+
+        assertEquals(List.of(new FlakyTest("A.one", 1, 2, "connection reset")), detector.detect(runs));
+    }
+
+    @Test
     void ignoresSkippedExecutions() {
         var firstRun = List.of(result("A.one", PASSED));
         var secondRun = List.of(result("A.one", SKIPPED));
