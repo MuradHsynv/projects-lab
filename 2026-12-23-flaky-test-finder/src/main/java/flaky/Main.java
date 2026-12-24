@@ -56,6 +56,9 @@ public class Main {
             return BAD_INPUT;
         }
 
+        if (runs.size() == 1) {
+            err.println("Only one run given. Pass several runs of the same tests to find flaky ones.");
+        }
         List<FlakyTest> flakyTests = new FlakyDetector().detect(runs);
         out.print(new MarkdownReport().render(flakyTests, runs.size()));
         return failOnFlaky && !flakyTests.isEmpty() ? FLAKY_FOUND : OK;

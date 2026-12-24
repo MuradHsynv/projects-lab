@@ -85,4 +85,16 @@ class MainTest {
         assertEquals(0, run("samples/run-1", "samples/run-2", "samples/run-3"));
         assertTrue(Files.readString(Path.of("README.md")).contains(out.toString()), out.toString());
     }
+
+    @Test
+    void warnsThatOneRunIsNotEnough() throws IOException {
+        assertEquals(0, run(report("run1.xml", "")));
+        assertTrue(err.toString().contains("Only one run given"), err.toString());
+    }
+
+    @Test
+    void doesNotWarnWhenRunsCanBeCompared() throws IOException {
+        run(report("run1.xml", ""), report("run2.xml", ""));
+        assertEquals("", err.toString());
+    }
 }
