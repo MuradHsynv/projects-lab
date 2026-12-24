@@ -19,7 +19,7 @@ for (const code of [401, 404, 429, 500, 503]) {
 }
 
 test('trusts the status code even when the error body looks like valid data', async ({ page, api }) => {
-  await api.status(orders, 500, []);
+  await api.status(orders, 500, { body: [] });
   await page.goto('/');
   await expectErrorOnly(page);
 });
@@ -55,7 +55,7 @@ test('gives up when the API never answers', async ({ page, api }) => {
 
 for (const [name, body] of Object.entries({ null: null, 'an object': {}, 'an order without fields': [{}] })) {
   test(`shows an error when the API sends ${name} instead of orders`, async ({ page, api }) => {
-    await api.status(orders, 200, body);
+    await api.status(orders, 200, { body });
     await page.goto('/');
     await expectErrorOnly(page);
   });
