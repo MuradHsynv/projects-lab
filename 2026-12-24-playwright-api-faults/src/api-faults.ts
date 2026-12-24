@@ -18,10 +18,10 @@ export class ApiFaults {
 
   constructor(private readonly page: Page) {}
 
-  /** Answers with an HTTP error and a JSON body. */
-  async status(url: Url, code: number, options: Options & { body?: unknown } = {}) {
-    const { body = { error: `Simulated HTTP ${code}` } } = options;
-    await this.add(url, options, route => route.fulfill({ status: code, json: body }));
+  /** Answers with an HTTP status, a JSON body and optional headers. */
+  async status(url: Url, code: number, options: Options & { body?: unknown; headers?: Record<string, string> } = {}) {
+    const { body = { error: `Simulated HTTP ${code}` }, headers } = options;
+    await this.add(url, options, route => route.fulfill({ status: code, json: body, headers }));
   }
 
   /** Drops the connection, as when the network or the server goes down. */

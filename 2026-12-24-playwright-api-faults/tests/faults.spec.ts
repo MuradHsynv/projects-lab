@@ -60,3 +60,17 @@ for (const [name, body] of Object.entries({ null: null, 'an object': {}, 'an ord
     await expectErrorOnly(page);
   });
 }
+
+test('says how long to wait when the API limits requests', async ({ page, api }) => {
+  await api.status(orders, 429, { headers: { 'Retry-After': '30' } });
+  await page.goto('/');
+  await expectErrorOnly(page);
+  await expect(page.getByRole('alert')).toContainText('Please wait 30 seconds before trying again.');
+});
+
+test('leaves out the waiting time when the API does not send one', async ({ page, api }) => {
+  await api.status(orders, 429);
+  await page.goto('/');
+  await expectErrorOnly(page);
+  await expect(page.getByRole('alert')).not.toContainText('Please wait');
+});

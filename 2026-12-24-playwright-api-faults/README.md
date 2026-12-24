@@ -33,7 +33,7 @@ test('loads the orders when a retry succeeds', async ({ page, api }) => {
 
 | Method | What the page gets |
 |--------|--------------------|
-| `api.status(url, code, { body })` | An HTTP status, with a JSON body of your choice |
+| `api.status(url, code, { body, headers })` | An HTTP status, with a JSON body and headers of your choice |
 | `api.disconnect(url)` | A dropped connection |
 | `api.brokenJson(url)` | Status 200 with JSON that stops halfway |
 | `api.slow(url, milliseconds)` | The real response, after a delay |

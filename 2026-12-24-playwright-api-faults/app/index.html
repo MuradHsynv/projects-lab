@@ -15,7 +15,7 @@
     <p id="status" role="status"></p>
     <ul id="orders" aria-label="Orders"></ul>
     <div id="error" role="alert" hidden>
-      <p>We couldn't load your orders.</p>
+      <p>We couldn't load your orders. <span id="wait"></span></p>
       <button type="button" id="retry">Try again</button>
     </div>
   </main>
@@ -25,15 +25,21 @@
     const status = document.getElementById('status');
     const list = document.getElementById('orders');
     const error = document.getElementById('error');
+    const wait = document.getElementById('wait');
     const retry = document.getElementById('retry');
 
     async function load() {
       error.hidden = true;
+      wait.textContent = '';
       list.replaceChildren();
       status.textContent = 'Loading orders…';
       try {
         const response = await fetch('/api/orders', { signal: AbortSignal.timeout(3000) });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) {
+          const seconds = Number(response.headers.get('Retry-After')); // can also be a date, which is ignored
+          if (seconds > 0) wait.textContent = `Please wait ${seconds} seconds before trying again.`;
+          throw new Error(`HTTP ${response.status}`);
+        }
         const orders = await response.json();
         if (!orders.every(({ id, item, status }) => id && item && status)) throw new Error('Incomplete order');
         list.append(...orders.map(({ id, item, status }) => {
