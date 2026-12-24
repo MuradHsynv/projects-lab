@@ -18,3 +18,13 @@ test('says so when there are no orders', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('You have no orders yet.');
   await expect(page.getByRole('listitem')).toHaveCount(0);
 });
+
+test('shows HTML in API data as plain text', async ({ page }) => {
+  const item = '<img src="x" onerror="document.title = \'hacked\'">';
+  await page.route('**/api/orders', route => route.fulfill({ json: [{ id: 1, item, status: 'Shipped' }] }));
+  await page.goto('/');
+
+  await expect(page.getByRole('listitem')).toHaveText(`#1 ${item}: Shipped`);
+  await expect(page.getByRole('listitem').locator('img')).toHaveCount(0);
+  await expect(page).toHaveTitle('Orders');
+});
