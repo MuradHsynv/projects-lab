@@ -7,4 +7,4 @@ A small payments API that never charges twice when a client repeats a request, a
 | 1 | Create and read payments, validation, API tests and CI | Done |
 | 2 | `Idempotency-Key` header: replay the first answer, reject a key reused for another payment | Done |
 | 3 | Identical requests at the same moment create one payment | Done |
-| 4 | Keys expire, README | To do |
+| 4 | Keys expire, README | Done |
