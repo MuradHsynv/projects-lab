@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Keeps payments in memory, so they are lost on restart. */
 @Service
@@ -24,16 +25,17 @@ public class PaymentService {
 
     /** @throws KeyReusedException if the key was already used for a different payment */
     public Result create(String key, PaymentRequest request) {
-        Processed earlier = processed.get(key);
-        if (earlier == null) {
-            Payment payment = store(request);
-            processed.put(key, new Processed(request, payment));
-            return new Result(payment, false);
-        }
-        if (!earlier.request().isSameAs(request)) {
+        AtomicBoolean created = new AtomicBoolean();
+        // Atomic per key: a second request with the same key waits here until the first payment is stored
+        Processed first = processed.computeIfAbsent(key, newKey -> {
+            created.set(true);
+            return new Processed(request, store(request));
+        });
+
+        if (!first.request().isSameAs(request)) {
             throw new KeyReusedException(key);
         }
-        return new Result(earlier.payment(), true);
+        return new Result(first.payment(), !created.get());
     }
 
     private Payment store(PaymentRequest request) {
