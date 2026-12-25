@@ -64,6 +64,16 @@ class PaymentsApiTest {
     }
 
     @Test
+    void saysWhatIsWrongWithEachField() {
+        api().body("""
+                        {"amount": -5, "currency": "euro"}""")
+                .when().post("/payments")
+                .then().statusCode(400)
+                .body("errors.amount", equalTo("must be greater than 0"))
+                .body("errors.currency", equalTo("must be a three-letter code in capitals, such as EUR"));
+    }
+
+    @Test
     void answers404ForAnUnknownPayment() {
         UUID id = UUID.randomUUID();
 
