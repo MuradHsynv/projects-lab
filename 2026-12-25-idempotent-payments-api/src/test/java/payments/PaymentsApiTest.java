@@ -51,6 +51,8 @@ class PaymentsApiTest {
             "{\"amount\": 1.999, \"currency\": \"EUR\"}",
             "{\"amount\": 10}",
             "{\"amount\": 10, \"currency\": \"euro\"}",
+            "{\"amount\": 10, \"currency\": \"eur\"}",
+            "{\"amount\": 10, \"currency\": \"ABC\"}",
             "{\"amount\": \"ten\", \"currency\": \"EUR\"}",
             "{\"amount\": 10,",
             ""
@@ -70,7 +72,7 @@ class PaymentsApiTest {
                 .when().post("/payments")
                 .then().statusCode(400)
                 .body("errors.amount", equalTo("must be greater than 0"))
-                .body("errors.currency", equalTo("must be a three-letter code in capitals, such as EUR"));
+                .body("errors.currency", equalTo("must be an ISO 4217 currency code, such as EUR"));
     }
 
     @Test
