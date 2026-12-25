@@ -23,7 +23,8 @@ class PaymentsApiTest {
     int port;
 
     private RequestSpecification api() {
-        return given().port(port).contentType(ContentType.JSON);
+        return given().port(port).contentType(ContentType.JSON)
+                .header("Idempotency-Key", UUID.randomUUID());
     }
 
     @Test
