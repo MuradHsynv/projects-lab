@@ -1,4 +1,4 @@
-import { resolve, type OpenApi, type Operation, type Parameter, type PathItem, type Schema } from './openapi.ts';
+import { describe, fits, resolve, typesOf, type OpenApi, type Operation, type Parameter, type PathItem, type Schema } from './openapi.ts';
 
 /** An operation together with the document and path it comes from. */
 export interface Source {
@@ -69,8 +69,8 @@ function compareSchemas(
   const label = field ? `${name} field ${field}` : name;
   const oldTypes = typesOf(before);
   const newTypes = typesOf(after);
-  if (newTypes.length && !(oldTypes.length && oldTypes.every(type => accepts(newTypes, type)))) {
-    return [`${label} changed type from ${oldTypes.join(' or ') || 'any'} to ${newTypes.join(' or ')}`];
+  if (!fits(oldTypes, newTypes)) {
+    return [`${label} changed type from ${describe(oldTypes)} to ${describe(newTypes)}`];
   }
 
   const messages: string[] = [];
@@ -92,13 +92,4 @@ function compareSchemas(
     messages.push(...compareSchemas(oldApi, before.items, newApi, after.items, name, `${field}[]`, visited));
   }
   return messages;
-}
-
-function typesOf({ type, nullable }: Schema): string[] {
-  const types = type === undefined ? [] : [type].flat();
-  return nullable && types.length ? [...types, 'null'] : types;
-}
-
-function accepts(types: string[], type: string): boolean {
-  return types.includes(type) || (type === 'integer' && types.includes('number'));
 }

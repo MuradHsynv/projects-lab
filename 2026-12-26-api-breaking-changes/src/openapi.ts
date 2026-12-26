@@ -16,7 +16,7 @@ export type PathItem = Partial<Record<Method, Operation>> & {
 export interface Operation {
   parameters?: Parameter[];
   requestBody?: RequestBody;
-  responses?: Record<string, unknown>;
+  responses?: Record<string, Response>;
 }
 
 interface Reference {
@@ -32,6 +32,10 @@ export interface Parameter extends Reference {
 
 export interface RequestBody extends Reference {
   required?: boolean;
+  content?: Record<string, { schema?: Schema }>;
+}
+
+export interface Response extends Reference {
   content?: Record<string, { schema?: Schema }>;
 }
 
@@ -64,4 +68,21 @@ function lookUp(api: OpenApi, ref: string): unknown {
   }
   if (!target) throw new Error(`Reference not found: ${ref}`);
   return target;
+}
+
+/** The types a schema allows, or an empty list if it allows anything. */
+export function typesOf({ type, nullable }: Schema): string[] {
+  const types = type === undefined ? [] : [type].flat();
+  return nullable && types.length ? [...types, 'null'] : types;
+}
+
+/** Whether every value of these types is also valid for the others. */
+export function fits(types: string[], others: string[]): boolean {
+  if (!others.length) return true;
+  return types.length > 0
+    && types.every(type => others.includes(type) || (type === 'integer' && others.includes('number')));
+}
+
+export function describe(types: string[]): string {
+  return types.join(' or ') || 'any';
 }

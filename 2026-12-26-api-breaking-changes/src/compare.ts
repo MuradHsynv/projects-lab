@@ -1,5 +1,6 @@
-import { methods, type OpenApi, type Operation } from './openapi.ts';
+import { methods, type OpenApi } from './openapi.ts';
 import { compareRequests, type Source } from './requests.ts';
+import { compareResponses } from './responses.ts';
 
 export interface BreakingChange {
   /** Method and path, such as "GET /users". */
@@ -15,17 +16,11 @@ export function findBreakingChanges(before: OpenApi, after: OpenApi): BreakingCh
   for (const [key, { endpoint, source }] of operationsOf(before)) {
     const newSource = newOperations.get(key)?.source;
     const messages = newSource
-      ? [...compareRequests(source, newSource), ...compareResponses(source.operation, newSource.operation)]
+      ? [...compareRequests(source, newSource), ...compareResponses(source, newSource)]
       : ['was removed'];
     changes.push(...messages.map(message => ({ endpoint, message })));
   }
   return changes;
-}
-
-function compareResponses(before: Operation, after: Operation): string[] {
-  return Object.keys(before.responses ?? {})
-    .filter(status => status.startsWith('2') && !(status in (after.responses ?? {})))
-    .map(status => `no longer answers ${status}`);
 }
 
 function operationsOf(api: OpenApi) {
