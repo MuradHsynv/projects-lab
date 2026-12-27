@@ -8,6 +8,7 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,17 +20,31 @@ public class Signature {
 
     private static final Pattern HEADER = Pattern.compile("t=(\\d{1,18}),v1=([0-9a-f]{64})");
 
-    private final SecretKeySpec key;
+    private final List<SecretKeySpec> keys;
     private final Duration tolerance;
 
     public Signature(String secret, Duration tolerance) {
-        this.key = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        this(List.of(secret), tolerance);
+    }
+
+    /**
+     * To change a secret without losing webhooks, let the receiver accept the new and the old one for a while.
+     *
+     * @param secrets the newest first: it signs, and all of them are accepted
+     */
+    public Signature(List<String> secrets, Duration tolerance) {
+        if (secrets.isEmpty()) {
+            throw new IllegalArgumentException("At least one secret is needed");
+        }
+        this.keys = secrets.stream()
+                .map(secret -> new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"))
+                .toList();
         this.tolerance = tolerance;
     }
 
     public String sign(String body, Instant time) {
         long seconds = time.getEpochSecond();
-        return "t=" + seconds + ",v1=" + HexFormat.of().formatHex(hash(seconds, body));
+        return "t=" + seconds + ",v1=" + HexFormat.of().formatHex(hash(keys.getFirst(), seconds, body));
     }
 
     /** Whether the header belongs to this body and was made at most the tolerated time before or after now. */
@@ -39,12 +54,13 @@ public class Signature {
             return false;
         }
         long seconds = Long.parseLong(matcher.group(1));
+        byte[] received = HexFormat.of().parseHex(matcher.group(2));
         // Compares in constant time, so response times don't reveal how much of a guess is right
-        boolean genuine = MessageDigest.isEqual(hash(seconds, body), HexFormat.of().parseHex(matcher.group(2)));
+        boolean genuine = keys.stream().anyMatch(key -> MessageDigest.isEqual(hash(key, seconds, body), received));
         return genuine && Math.abs(now.getEpochSecond() - seconds) <= tolerance.toSeconds();
     }
 
-    private byte[] hash(long seconds, String body) {
+    private static byte[] hash(SecretKeySpec key, long seconds, String body) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(key);

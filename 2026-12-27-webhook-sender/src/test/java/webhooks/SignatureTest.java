@@ -7,9 +7,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SignatureTest {
@@ -44,6 +46,27 @@ class SignatureTest {
     @Test
     void rejectsAnotherSecret() {
         assertFalse(new Signature("other-secret", Duration.ofMinutes(5)).isValid(HEADER, BODY, SENT));
+    }
+
+    @Test
+    void signsWithTheNewestSecretAndStillAcceptsThePreviousOne() {
+        Signature rotating = new Signature(List.of("new-secret", "test-secret"), Duration.ofMinutes(5));
+
+        assertEquals(new Signature("new-secret", Duration.ofMinutes(5)).sign(BODY, SENT), rotating.sign(BODY, SENT));
+        assertTrue(rotating.isValid(rotating.sign(BODY, SENT), BODY, SENT));
+        assertTrue(rotating.isValid(HEADER, BODY, SENT));
+    }
+
+    @Test
+    void stopsAcceptingASecretThatWasRemoved() {
+        Signature rotated = new Signature(List.of("new-secret"), Duration.ofMinutes(5));
+
+        assertFalse(rotated.isValid(HEADER, BODY, SENT));
+    }
+
+    @Test
+    void needsAtLeastOneSecret() {
+        assertThrows(IllegalArgumentException.class, () -> new Signature(List.of(), Duration.ofMinutes(5)));
     }
 
     @Test
