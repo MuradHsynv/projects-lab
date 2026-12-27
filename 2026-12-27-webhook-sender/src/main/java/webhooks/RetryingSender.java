@@ -36,14 +36,21 @@ public class RetryingSender {
         this.random = random;
     }
 
-    /** Blocks until the webhook is delivered or rejected, or every attempt has failed. */
+    /**
+     * Blocks until the webhook is delivered or rejected, or every attempt has failed.
+     * Also gives up if the receiver asks to wait longer than the maximum wait.
+     */
     public Report deliver(URI receiver, Webhook webhook) throws InterruptedException {
         for (int attempt = 1; ; attempt++) {
             Delivery delivery = sender.send(receiver, webhook);
             if (delivery.outcome() != Delivery.Outcome.FAILED || attempt == policy.maxAttempts()) {
                 return new Report(delivery, attempt);
             }
-            sleeper.sleep(policy.waitAfter(attempt, random.getAsDouble()));
+            if (delivery.retryAfter().compareTo(policy.maxWait()) > 0) {
+                return new Report(delivery, attempt); // trying sooner than asked would only add to its problems
+            }
+            Duration wait = policy.waitAfter(attempt, random.getAsDouble());
+            sleeper.sleep(wait.compareTo(delivery.retryAfter()) > 0 ? wait : delivery.retryAfter());
         }
     }
 }

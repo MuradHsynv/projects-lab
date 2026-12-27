@@ -7,11 +7,15 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+
+import static java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME;
 
 public class WebhookSender {
 
@@ -46,13 +50,27 @@ public class WebhookSender {
         // HttpRequest.timeout() stops at the headers, so a receiver could keep the sender waiting for the body forever
         Future<HttpResponse<Void>> response = http.sendAsync(request, BodyHandlers.discarding());
         try {
-            return Delivery.ofStatus(response.get(timeout.toMillis(), TimeUnit.MILLISECONDS).statusCode());
+            HttpResponse<Void> answer = response.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            return Delivery.ofStatus(answer.statusCode(), retryAfter(answer));
         } catch (ExecutionException e) {
             return new Delivery(Delivery.Outcome.FAILED, e.getCause().getClass().getSimpleName());
         } catch (TimeoutException e) {
             return new Delivery(Delivery.Outcome.FAILED, "TimeoutException");
         } finally {
             response.cancel(true); // closes the connection if the attempt was given up
+        }
+    }
+
+    /** Reads Retry-After, which is a number of seconds or a date. Anything else counts as not asking to wait. */
+    private Duration retryAfter(HttpResponse<?> answer) {
+        String value = answer.headers().firstValue("Retry-After").orElse("");
+        try {
+            Duration wait = value.matches("\\d{1,9}")
+                    ? Duration.ofSeconds(Long.parseLong(value))
+                    : Duration.between(clock.instant(), Instant.from(RFC_1123_DATE_TIME.parse(value)));
+            return wait.isNegative() ? Duration.ZERO : wait;
+        } catch (DateTimeException e) {
+            return Duration.ZERO;
         }
     }
 }

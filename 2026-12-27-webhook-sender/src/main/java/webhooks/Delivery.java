@@ -1,7 +1,17 @@
 package webhooks;
 
-/** The result of one attempt: an HTTP status, or the kind of error if there was no answer. */
-public record Delivery(Outcome outcome, String result) {
+import java.time.Duration;
+
+/**
+ * The result of one attempt: an HTTP status, or the kind of error if there was no answer.
+ *
+ * @param retryAfter how long the receiver asks to wait before the next attempt, or zero if it doesn't say
+ */
+public record Delivery(Outcome outcome, String result, Duration retryAfter) {
+
+    public Delivery(Outcome outcome, String result) {
+        this(outcome, result, Duration.ZERO);
+    }
 
     public enum Outcome {
         DELIVERED,
@@ -15,7 +25,7 @@ public record Delivery(Outcome outcome, String result) {
         return outcome == Outcome.DELIVERED;
     }
 
-    static Delivery ofStatus(int status) {
+    static Delivery ofStatus(int status, Duration retryAfter) {
         Outcome outcome = switch (status) {
             case 408, 425, 429 -> Outcome.FAILED; // timed out, too early, too many requests
             default -> switch (status / 100) {
@@ -24,6 +34,6 @@ public record Delivery(Outcome outcome, String result) {
                 default -> Outcome.REJECTED;
             };
         };
-        return new Delivery(outcome, "HTTP " + status);
+        return new Delivery(outcome, "HTTP " + status, retryAfter);
     }
 }

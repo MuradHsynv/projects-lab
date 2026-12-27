@@ -3,13 +3,11 @@ package webhooks;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -109,39 +107,43 @@ class RetryingSenderTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"3", "Thu, 01 Jan 2026 00:00:03 GMT"})
+    void waitsAsLongAsTheReceiverAsks(String retryAfter) throws InterruptedException {
+        receiver.retryAfter = retryAfter;
+        receiver.answer(429);
+
+        assertTrue(sender(1).deliver(receiver.uri(), WEBHOOK).delivered());
+        assertEquals(seconds(3), time.waits);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "-5", "soon", "Wed, 31 Dec 2025 00:00:00 GMT", "99999999999999999999"})
+    void usesItsOwnWaitWhenTheReceiverAsksForNothingUseful(String retryAfter) throws InterruptedException {
+        receiver.retryAfter = retryAfter;
+        receiver.answer(503);
+
+        assertTrue(sender(1).deliver(receiver.uri(), WEBHOOK).delivered());
+        assertEquals(seconds(1), time.waits);
+    }
+
+    @Test
+    void givesUpWhenTheReceiverAsksForMoreThanTheMaximumWait() throws InterruptedException {
+        receiver.retryAfter = "3600";
+        receiver.answer(503);
+
+        var report = sender(1).deliver(receiver.uri(), WEBHOOK);
+
+        assertFalse(report.delivered());
+        assertEquals(1, report.attempts());
+        assertEquals(List.of(), time.waits);
+    }
+
     private static List<Duration> seconds(int... values) {
         List<Duration> durations = new ArrayList<>();
         for (int value : values) {
             durations.add(Duration.ofSeconds(value));
         }
         return durations;
-    }
-
-    /** A clock that moves only when the sender waits, so the tests don't have to. */
-    private static class TestTime extends Clock {
-
-        static final Instant START = Instant.parse("2026-01-01T00:00:00Z");
-        final List<Duration> waits = new ArrayList<>();
-        private Instant now = START;
-
-        void sleep(Duration duration) {
-            waits.add(duration);
-            now = now.plus(duration);
-        }
-
-        @Override
-        public Instant instant() {
-            return now;
-        }
-
-        @Override
-        public ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        @Override
-        public Clock withZone(ZoneId zone) {
-            return this;
-        }
     }
 }
