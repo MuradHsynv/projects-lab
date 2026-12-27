@@ -7,4 +7,4 @@ Delivers webhooks reliably: signed, retried when the receiver has problems, and 
 | 1 | Send a signed webhook, verify signatures, tests and CI | Done |
 | 2 | Retry with growing waits, only when a retry can help | Done |
 | 3 | Respect `Retry-After`, and keep webhooks that could not be delivered | Done |
-| 4 | Runnable demo with a failing receiver, README | To do |
+| 4 | Runnable demo with a failing receiver, README | Done |
