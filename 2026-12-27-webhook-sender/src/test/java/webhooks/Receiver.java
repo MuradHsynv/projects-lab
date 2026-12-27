@@ -19,6 +19,12 @@ class Receiver implements AutoCloseable {
     }
 
     final List<Request> requests = new CopyOnWriteArrayList<>();
+    interface Action {
+        void run() throws IOException;
+    }
+
+    /** Runs when a request arrives, before it is answered. */
+    volatile Action onRequest = () -> { };
     /** Sent with every answer, unless it is null. */
     volatile String retryAfter;
     private final Queue<Integer> statuses = new ConcurrentLinkedQueue<>();
@@ -29,6 +35,7 @@ class Receiver implements AutoCloseable {
         server.createContext("/", exchange -> {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             requests.add(new Request(exchange.getRequestHeaders(), body));
+            onRequest.run();
             Integer status = statuses.poll();
             if (retryAfter != null) {
                 exchange.getResponseHeaders().add("Retry-After", retryAfter);

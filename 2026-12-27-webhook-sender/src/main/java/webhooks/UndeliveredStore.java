@@ -38,7 +38,7 @@ public class UndeliveredStore {
         properties.setProperty("body", undelivered.webhook().body());
         properties.setProperty("reason", undelivered.reason());
         properties.setProperty("attempts", String.valueOf(undelivered.attempts()));
-        properties.setProperty("failedAt", undelivered.failedAt().toString());
+        properties.setProperty("updatedAt", undelivered.updatedAt().toString());
 
         // Written under another name first, so a crash can't leave half a webhook behind
         Path temporary = Files.createTempFile(dir, "writing", ".tmp");
@@ -58,7 +58,7 @@ public class UndeliveredStore {
         for (Path file : files) {
             undelivered.add(read(file));
         }
-        undelivered.sort(Comparator.comparing(Undelivered::failedAt));
+        undelivered.sort(Comparator.comparing(Undelivered::updatedAt));
         return undelivered;
     }
 
@@ -76,7 +76,7 @@ public class UndeliveredStore {
                 new Webhook(properties.getProperty("id"), properties.getProperty("type"), properties.getProperty("body")),
                 properties.getProperty("reason"),
                 Integer.parseInt(properties.getProperty("attempts")),
-                Instant.parse(properties.getProperty("failedAt")));
+                Instant.parse(properties.getProperty("updatedAt")));
     }
 
     /** Named after a hash, because an id can contain characters that aren't safe in a file name. */

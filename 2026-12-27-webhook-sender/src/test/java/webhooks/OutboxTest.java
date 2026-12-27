@@ -9,10 +9,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OutboxTest {
@@ -59,6 +61,25 @@ class OutboxTest {
 
         assertEquals(List.of(new Undelivered(receiver.uri(), WEBHOOK, "HTTP 503", 2, time.instant())),
                 outbox.undelivered());
+    }
+
+    @Test
+    void doesNotLoseAWebhookWhenTheAppStopsWhileSending() throws Exception {
+        Thread.currentThread().interrupt(); // what an executor does to its threads on shutdown
+        assertThrows(InterruptedException.class, () -> outbox.send(receiver.uri(), WEBHOOK));
+
+        assertEquals(List.of(WEBHOOK), newOutbox().undelivered().stream().map(Undelivered::webhook).toList());
+    }
+
+    @Test
+    void savesTheWebhookBeforeTheReceiverSeesIt() throws Exception {
+        var kept = new ArrayList<Undelivered>();
+        receiver.onRequest = () -> kept.addAll(outbox.undelivered());
+
+        outbox.send(receiver.uri(), WEBHOOK);
+
+        assertEquals(List.of(WEBHOOK), kept.stream().map(Undelivered::webhook).toList());
+        assertEquals(List.of(), outbox.undelivered());
     }
 
     @Test
