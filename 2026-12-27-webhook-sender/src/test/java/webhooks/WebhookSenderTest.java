@@ -7,12 +7,18 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WebhookSenderTest {
@@ -67,5 +73,31 @@ class WebhookSenderTest {
         Delivery delivery = sender.send(uri, WEBHOOK);
 
         assertEquals(new Delivery(Delivery.Outcome.FAILED, "ConnectException"), delivery);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "never answers, ''",
+            "never finishes its answer, 'HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nstart'"
+    })
+    void givesUpOnAReceiverThat(String behaviour, String answer) throws Exception {
+        var impatient = new WebhookSender(signature, Clock.systemUTC(), Duration.ofMillis(300));
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            Thread.ofVirtual().start(() -> {
+                try {
+                    Socket connection = server.accept(); // stays open, because nothing closes it
+                    connection.getInputStream().read();
+                    connection.getOutputStream().write(answer.getBytes(StandardCharsets.US_ASCII));
+                    Thread.sleep(Duration.ofSeconds(30));
+                } catch (IOException | InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            URI uri = URI.create("http://127.0.0.1:" + server.getLocalPort());
+
+            Delivery delivery = assertTimeoutPreemptively(Duration.ofSeconds(3), () -> impatient.send(uri, WEBHOOK));
+
+            assertEquals(new Delivery(Delivery.Outcome.FAILED, "TimeoutException"), delivery);
+        }
     }
 }
