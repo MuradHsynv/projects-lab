@@ -13,7 +13,6 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WebhookSenderTest {
@@ -49,11 +48,15 @@ class WebhookSenderTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"200, true", "204, true", "302, false", "400, false", "500, false"})
-    void onlyA2xxAnswerCountsAsDelivered(int status, boolean delivered) throws InterruptedException {
-        receiver.status = status;
+    @CsvSource({
+            "200, DELIVERED", "204, DELIVERED",
+            "302, REJECTED", "400, REJECTED", "401, REJECTED", "404, REJECTED", "410, REJECTED",
+            "408, FAILED", "425, FAILED", "429, FAILED", "500, FAILED", "503, FAILED"
+    })
+    void onlyTemporaryProblemsAreWorthARetry(int status, Delivery.Outcome outcome) throws InterruptedException {
+        receiver.answer(status);
 
-        assertEquals(new Delivery(delivered, "HTTP " + status), sender.send(receiver.uri(), WEBHOOK));
+        assertEquals(new Delivery(outcome, "HTTP " + status), sender.send(receiver.uri(), WEBHOOK));
     }
 
     @Test
@@ -63,7 +66,6 @@ class WebhookSenderTest {
 
         Delivery delivery = sender.send(uri, WEBHOOK);
 
-        assertFalse(delivery.delivered());
-        assertEquals("ConnectException", delivery.result());
+        assertEquals(new Delivery(Delivery.Outcome.FAILED, "ConnectException"), delivery);
     }
 }

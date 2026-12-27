@@ -23,6 +23,7 @@ public class WebhookSender {
         this.clock = clock;
     }
 
+    /** Makes one attempt. */
     public Delivery send(URI receiver, Webhook webhook) throws InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(receiver)
                 .timeout(TIMEOUT)
@@ -33,10 +34,9 @@ public class WebhookSender {
                 .POST(BodyPublishers.ofString(webhook.body()))
                 .build();
         try {
-            int status = http.send(request, BodyHandlers.discarding()).statusCode();
-            return new Delivery(status / 100 == 2, "HTTP " + status);
+            return Delivery.ofStatus(http.send(request, BodyHandlers.discarding()).statusCode());
         } catch (IOException e) {
-            return new Delivery(false, e.getClass().getSimpleName());
+            return new Delivery(Delivery.Outcome.FAILED, e.getClass().getSimpleName());
         }
     }
 }
