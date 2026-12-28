@@ -1,0 +1,37 @@
+name: playwright-access-matrix
+
+on:
+  push:
+    paths:
+      - '2026-12-28-playwright-access-matrix/**'
+      - '.github/workflows/playwright-access-matrix.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: 2026-12-28-playwright-access-matrix
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: 2026-12-28-playwright-access-matrix/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - name: Keep the report and traces of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: 2026-12-28-playwright-access-matrix/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
