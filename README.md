@@ -9,3 +9,4 @@ Small Java, API testing and Playwright projects. Each one lives in its own dated
 - [Idempotent payments API](2026-12-25-idempotent-payments-api): never charges twice when a request is repeated, even at the same moment (Java, Spring Boot, REST Assured)
 - [API breaking changes](2026-12-26-api-breaking-changes): compares two OpenAPI files and lists the changes that would break existing clients (TypeScript)
 - [Webhook sender](2026-12-27-webhook-sender): delivers signed webhooks with retries, and never loses one when the receiver or the app fails (Java)
+- [Playwright access matrix](2026-12-28-playwright-access-matrix): generates API and page permission tests for every role from one table (TypeScript)

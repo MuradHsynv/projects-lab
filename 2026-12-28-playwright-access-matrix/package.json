@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node app/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "playwright test"
+    "test": "playwright test",
+    "readme": "node src/readme.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
