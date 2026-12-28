@@ -26,6 +26,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   } else if (route === 'POST /api/login') {
     const name = (await readJson(request))?.user;
     if (!isUser(name)) return send(response, 400, { error: 'Unknown user' });
+    sessions.delete(session); // or the previous user's session would stay open
     const id = randomUUID();
     sessions.set(id, name);
     response.setHeader('Set-Cookie', `session=${id}; HttpOnly; SameSite=Strict; Path=/`);
