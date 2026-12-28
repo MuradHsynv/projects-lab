@@ -1,10 +1,9 @@
 import type { APIRequestContext } from '@playwright/test';
 import { routes } from '../app/routes.ts';
-import type { Role, User } from '../app/users.ts';
-import { accessMatrix, type Endpoint } from '../src/access.ts';
+import type { Role } from '../app/users.ts';
+import { accessMatrix, userWith, type Access, type Endpoint } from '../src/access.ts';
 import { expect, test } from '../src/users.ts';
 
-const userWith: Record<Role, User> = { viewer: 'vera', editor: 'eli', admin: 'ada' };
 /** These work without a role, and login.spec.ts and session.spec.ts test them. */
 const withoutRole = ['POST /api/login', 'POST /api/logout'];
 
@@ -12,8 +11,8 @@ test('the matrix covers every endpoint of the app', () => {
   expect(Object.keys(accessMatrix).sort()).toEqual(routes.filter(route => !withoutRole.includes(route)).sort());
 });
 
-for (const [endpoint, access] of Object.entries(accessMatrix) as [Endpoint, Record<Role, boolean | 'own'>][]) {
-  for (const [role, allowed] of Object.entries(access) as [Role, boolean | 'own'][]) {
+for (const [endpoint, access] of Object.entries(accessMatrix) as [Endpoint, Record<Role, Access>][]) {
+  for (const [role, allowed] of Object.entries(access) as [Role, Access][]) {
     test(`${role} ${allowed ? 'can' : 'cannot'} ${endpoint}`, async ({ apiAs }) => {
       const { response, changed } = await call(endpoint, await apiAs(userWith[role]), await apiAs('ada'));
       if (allowed) {
@@ -23,6 +22,14 @@ for (const [endpoint, access] of Object.entries(accessMatrix) as [Endpoint, Reco
         expect(response.status()).toBe(403);
         expect(changed, 'a refused request must not change anything').toBe(false);
       }
+    });
+  }
+
+  if (access.editor === 'own') {
+    test(`editor cannot ${endpoint} for an article by someone else`, async ({ apiAs }) => {
+      const { response, changed } = await call(endpoint, await apiAs('erin'), await apiAs('ada')); // the article is eli's
+      expect(response.status()).toBe(403);
+      expect(changed).toBe(false);
     });
   }
 

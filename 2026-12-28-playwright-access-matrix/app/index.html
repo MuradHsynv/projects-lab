@@ -24,16 +24,17 @@
       <button type="button" id="logout">Log out</button>
     </div>
     <p id="error" role="alert"></p>
+    <div id="content"></div>
   </main>
 
   <script type="module">
     const byId = id => document.getElementById(id);
 
     /** Sends the request and shows the result, or a message if it didn't work. */
-    async function post(url, body) {
+    async function send(method, url, body) {
       byId('error').textContent = '';
       try {
-        const response = await fetch(url, { method: 'POST', body: JSON.stringify(body) });
+        const response = await fetch(url, { method, body: JSON.stringify(body) });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         await show();
       } catch {
@@ -41,20 +42,85 @@
       }
     }
 
+    async function load(url) {
+      const response = await fetch(url);
+      return response.ok ? response.json() : null;
+    }
+
     async function show() {
-      const response = await fetch('/api/me');
-      const user = response.ok ? await response.json() : null;
+      const user = await load('/api/me');
+      const parts = user ? await contentFor(user) : [];
       byId('login').hidden = !!user;
       byId('account').hidden = !user;
       byId('name').textContent = user?.name ?? '';
       byId('role').textContent = user?.role ?? '';
+      byId('content').replaceChildren(...parts);
+    }
+
+    /** Offers only what the user may do. The server checks every request again. */
+    async function contentFor(user) {
+      const isAdmin = user.role === 'admin';
+      const [articles, users] = await Promise.all([load('/api/articles'), isAdmin ? load('/api/users') : null]);
+      const parts = [
+        element('h2', 'Articles'),
+        element('ul', ...(articles ?? []).map(article => articleItem(article, user))),
+      ];
+      if (user.role !== 'viewer') parts.splice(1, 0, articleForm());
+      if (users) {
+        const section = element('section', element('h2', 'Users'), element('p', users.map(({ name, role }) => `${name} (${role})`).join(', ')));
+        section.setAttribute('aria-label', 'Users');
+        parts.push(section);
+      }
+      return parts;
+    }
+
+    function articleItem({ id, title, author, published }, user) {
+      const isAdmin = user.role === 'admin';
+      const url = `/api/articles/${id}`;
+      const item = element('li', `${title}, by ${author}${published ? ' (published)' : ''} `);
+      if (isAdmin || author === user.name) {
+        item.append(
+          button('Rename', () => {
+            const newTitle = prompt('New title', title);
+            if (newTitle) send('PUT', url, { title: newTitle });
+          }),
+          button('Delete', () => send('DELETE', url)),
+        );
+      }
+      if (isAdmin && !published) item.append(button('Publish', () => send('POST', `${url}/publish`)));
+      return item;
+    }
+
+    function articleForm() {
+      const input = element('input');
+      input.name = 'title';
+      input.required = true;
+      const form = element('form', element('label', 'Title ', input), ' ', element('button', 'Add article'));
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        send('POST', '/api/articles', { title: input.value });
+      });
+      return form;
+    }
+
+    function button(text, action) {
+      const result = element('button', text);
+      result.type = 'button';
+      result.addEventListener('click', action);
+      return result;
+    }
+
+    function element(tag, ...children) {
+      const result = document.createElement(tag);
+      result.append(...children);
+      return result;
     }
 
     byId('login').addEventListener('submit', event => {
       event.preventDefault();
-      post('/api/login', { user: new FormData(event.target).get('user') });
+      send('POST', '/api/login', { user: new FormData(event.target).get('user') });
     });
-    byId('logout').addEventListener('click', () => post('/api/logout'));
+    byId('logout').addEventListener('click', () => send('POST', '/api/logout'));
     show();
   </script>
 </body>

@@ -1,4 +1,7 @@
-import type { Role } from '../app/users.ts';
+import type { Role, User } from '../app/users.ts';
+
+/** 'own' means only for articles the user wrote. */
+export type Access = boolean | 'own';
 
 /** What each role may do. This is what the app should do, so it is kept apart from the app's own code. */
 export const accessMatrix = {
@@ -9,6 +12,9 @@ export const accessMatrix = {
   'DELETE /api/articles/:id': { viewer: false, editor: 'own', admin: true },
   'POST /api/articles/:id/publish': { viewer: false, editor: false, admin: true },
   'GET /api/users': { viewer: false, editor: false, admin: true },
-} as const satisfies Record<string, Record<Role, boolean | 'own'>>;
+} as const satisfies Record<string, Record<Role, Access>>;
 
 export type Endpoint = keyof typeof accessMatrix;
+
+/** The user who stands for each role in the tests. */
+export const userWith: Record<Role, User> = { viewer: 'vera', editor: 'eli', admin: 'ada' };
