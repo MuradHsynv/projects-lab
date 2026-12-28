@@ -23,11 +23,23 @@
       <p>Logged in as <strong id="name"></strong> (<span id="role"></span>)</p>
       <button type="button" id="logout">Log out</button>
     </div>
+    <p id="error" role="alert"></p>
   </main>
 
   <script type="module">
     const byId = id => document.getElementById(id);
-    const post = (url, body) => fetch(url, { method: 'POST', body: JSON.stringify(body) });
+
+    /** Sends the request and shows the result, or a message if it didn't work. */
+    async function post(url, body) {
+      byId('error').textContent = '';
+      try {
+        const response = await fetch(url, { method: 'POST', body: JSON.stringify(body) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        await show();
+      } catch {
+        byId('error').textContent = "That didn't work. Please try again.";
+      }
+    }
 
     async function show() {
       const response = await fetch('/api/me');
@@ -38,15 +50,11 @@
       byId('role').textContent = user?.role ?? '';
     }
 
-    byId('login').addEventListener('submit', async event => {
+    byId('login').addEventListener('submit', event => {
       event.preventDefault();
-      await post('/api/login', { user: new FormData(event.target).get('user') });
-      await show();
+      post('/api/login', { user: new FormData(event.target).get('user') });
     });
-    byId('logout').addEventListener('click', async () => {
-      await post('/api/logout');
-      await show();
-    });
+    byId('logout').addEventListener('click', () => post('/api/logout'));
     show();
   </script>
 </body>
