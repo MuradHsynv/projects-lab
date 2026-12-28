@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { port } from './port.ts';
+import { answer } from './routes.ts';
 import { isUser, users, type User } from './users.ts';
 
 const sessions = new Map<string, User>();
@@ -33,17 +34,17 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     send(response, 200, { name, role: users[name] });
   } else if (!user) {
     send(response, 401, { error: 'Log in first' });
-  } else if (route === 'GET /api/me') {
-    send(response, 200, { name: user, role: users[user] });
   } else if (route === 'POST /api/logout') {
     sessions.delete(session);
-    response.writeHead(204).end();
+    send(response, 204);
   } else {
-    send(response, 404, { error: 'Not found' });
+    const { status, body } = answer(request.method ?? '', request.url ?? '', user, (await readJson(request)) ?? {});
+    send(response, status, body);
   }
 }
 
-function send(response: ServerResponse, status: number, body: unknown) {
+function send(response: ServerResponse, status: number, body?: unknown) {
+  if (body === undefined) return response.writeHead(status).end();
   response.writeHead(status, { 'Content-Type': 'application/json' });
   response.end(JSON.stringify(body));
 }

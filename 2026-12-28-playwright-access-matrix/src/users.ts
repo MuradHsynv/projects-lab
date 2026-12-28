@@ -1,4 +1,4 @@
-import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import type { User } from '../app/users.ts';
 
 type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
@@ -6,6 +6,8 @@ type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
 interface TestFixtures {
   /** Opens a page for this user in a browser context of its own, already logged in. */
   as: (user: User) => Promise<Page>;
+  /** Gives a client for the API with this user logged in. */
+  apiAs: (user: User) => Promise<APIRequestContext>;
 }
 
 interface WorkerFixtures {
@@ -43,6 +45,16 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       return context.newPage();
     });
     await Promise.all(contexts.map(context => context.close()));
+  },
+
+  apiAs: async ({ playwright, sessionOf, baseURL }, use) => {
+    const clients: APIRequestContext[] = [];
+    await use(async user => {
+      const client = await playwright.request.newContext({ baseURL, storageState: await sessionOf(user) });
+      clients.push(client);
+      return client;
+    });
+    await Promise.all(clients.map(client => client.dispose()));
   },
 });
 
